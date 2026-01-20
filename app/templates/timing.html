@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Ввод результатов</title>
+</head>
+<body>
+    <h1>Ввод результатов</h1>
+
+    <form id="result-form">
+        <label>Турнир ID:
+            <input type="number" id="tournament_id" value="1">
+        </label><br>
+        <label>Entry ID:
+            <input type="number" id="entry_id">
+        </label><br>
+        <label>Время (мс):
+            <input type="number" id="time_ms">
+        </label><br>
+        <label>Статус:
+            <select id="status">
+                <option value="ok">OK</option>
+                <option value="dnf">DNF</option>
+                <option value="dq">DQ</option>
+                <option value="dns">DNS</option>
+            </select>
+        </label><br>
+        <button type="button" onclick="sendResult()">Сохранить</button>
+    </form>
+
+    <pre id="response"></pre>
+
+    <script>
+        async function sendResult() {
+            const tournamentId = document.getElementById('tournament_id').value;
+            const body = {
+                entry_id: Number(document.getElementById('entry_id').value),
+                time_ms: Number(document.getElementById('time_ms').value),
+                status: document.getElementById('status').value
+            };
+
+            const resp = await fetch(`/api/tournaments/${tournamentId}/results/manual`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+
+            const data = await resp.json();
+            document.getElementById('response').textContent = JSON.stringify(data, null, 2);
+        }
+    </script>
+</body>
+</html>

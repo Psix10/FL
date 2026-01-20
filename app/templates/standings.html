@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Зачёт турнира</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f3f4f6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #111827;
+            margin-bottom: 10px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .tab {
+            padding: 10px 16px;
+            border-radius: 8px;
+            background: #e5e7eb;
+            cursor: pointer;
+            font-weight: 600;
+            color: #374151;
+        }
+        .tab.active {
+            background: #6366f1;
+            color: white;
+        }
+        .content {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+            font-size: 14px;
+        }
+        th {
+            background: #f9fafb;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        tbody tr:hover {
+            background: #f9fafb;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-ok { background:#d1fae5;color:#065f46; }
+        .small {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        select, input {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+            font-size: 14px;
+        }
+        button {
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: none;
+            background: #6366f1;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #4f46e5;
+        }
+        pre {
+            background: #111827;
+            color: #e5e7eb;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Зачёт турнира</h1>
+    <p class="small">Турнир ID: <span id="tournament-id-label">1</span></p>
+
+    <div class="tabs">
+        <div class="tab active" data-tab="discipline" onclick="switchTab('discipline')">Дисциплины</div>
+        <div class="tab" data-tab="personal" onclick="switchTab('personal')">Личный зачёт</div>
+        <div class="tab" data-tab="team" onclick="switchTab('team')">Командный зачёт</div>
+    </div>
+
+    <div class="content" id="tab-discipline">
+        <div class="controls">
+            <label>Турнир:
+                <input type="number" id="disc_tournament_id" value="1" style="width:80px">
+            </label>
+            <label>Дисциплина ID:
+                <input type="number" id="disc_id" value="1" style="width:80px">
+            </label>
+            <label>Возрастная группа ID:
+                <input type="number" id="ag_id" value="1" style="width:80px">
+            </label>
+            <button onclick="loadDiscipline()">Загрузить</button>
+        </div>
+        <div id="discipline-info" class="small"></div>
+        <table id="discipline-table">
+            <thead>
+            <tr>
+                <th>Место</th>
+                <th>Спортсмен</th>
+                <th>Возраст</th>
+                <th>Время</th>
+                <th>Статус</th>
+                <th>Очки</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div class="content" id="tab-personal" style="display:none">
+        <div class="controls">
+            <label>Турнир:
+                <input type="number" id="pers_tournament_id" value="1" style="width:80px">
+            </label>
+            <button onclick="loadPersonal()">Обновить личный зачёт</button>
+        </div>
+        <table id="personal-table">
+            <thead>
+            <tr>
+                <th>Место</th>
+                <th>Спортсмен</th>
+                <th>Очки</th>
+                <th>Дисциплин</th>
+                <th>DNF</th>
+                <th>DQ</th>
+                <th>DNS</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div class="content" id="tab-team" style="display:none">
+        <div class="controls">
+            <label>Турнир:
+                <input type="number" id="team_tournament_id" value="1" style="width:80px">
+            </label>
+            <button onclick="loadTeam()">Обновить командный зачёт</button>
+        </div>
+        <table id="team-table">
+            <thead>
+            <tr>
+                <th>Место</th>
+                <th>Команда</th>
+                <th>Очки</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <p class="small" style="margin-top:20px;">
+        Источник данных: /api/tournaments/&lt;id&gt;/results/...
+    </p>
+</div>
+
+<script>
+    const API_BASE = '/api';
+
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab').forEach(t => {
+            t.classList.toggle('active', t.dataset.tab === tabName);
+        });
+        document.getElementById('tab-discipline').style.display = tabName === 'discipline' ? 'block' : 'none';
+        document.getElementById('tab-personal').style.display = tabName === 'personal' ? 'block' : 'none';
+        document.getElementById('tab-team').style.display = tabName === 'team' ? 'block' : 'none';
+    }
+
+    function formatTime(ms) {
+        if (!ms && ms !== 0) return '-';
+        const totalSeconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        const millis = ms % 1000;
+        return `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}.${String(millis).padStart(3,'0')}`;
+    }
+
+    function statusBadge(status) {
+        if (!status) return '';
+        const s = status.toLowerCase();
+        if (s === 'ok') return '<span class="badge badge-ok">OK</span>';
+        return `<span class="badge">${s.toUpperCase()}</span>`;
+    }
+
+    async function loadDiscipline() {
+        const tId = document.getElementById('disc_tournament_id').value;
+        const dId = document.getElementById('disc_id').value;
+        const agId = document.getElementById('ag_id').value;
+
+        const resp = await fetch(`${API_BASE}/tournaments/${tId}/results/discipline/${dId}?age_group_id=${agId}`);
+        const data = await resp.json();
+
+        const info = document.getElementById('discipline-info');
+        info.textContent = `${data.discipline_name || ''} • ${data.age_group || ''}`;
+
+        const tbody = document.querySelector('#discipline-table tbody');
+        tbody.innerHTML = '';
+        (data.results || []).forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${item.place ?? ''}</td>
+                <td>${item.athlete_name ?? ''}</td>
+                <td>${item.age_group ?? ''}</td>
+                <td>${formatTime(item.time_ms)}</td>
+                <td>${statusBadge(item.status)}</td>
+                <td>${item.points ?? 0}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function loadPersonal() {
+        const tId = document.getElementById('pers_tournament_id').value;
+        const resp = await fetch(`${API_BASE}/tournaments/${tId}/results/standings/personal`);
+        const data = await resp.json();
+
+        const tbody = document.querySelector('#personal-table tbody');
+        tbody.innerHTML = '';
+        (data.standings || []).forEach((row, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${row.place ?? (idx + 1)}</td>
+                <td>${row.athlete_name}</td>
+                <td>${row.points}</td>
+                <td>${row.completed_disciplines ?? ''}</td>
+                <td>${row.dnf_count ?? 0}</td>
+                <td>${row.dq_count ?? 0}</td>
+                <td>${row.dns_count ?? 0}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function loadTeam() {
+        const tId = document.getElementById('team_tournament_id').value;
+        const resp = await fetch(`${API_BASE}/tournaments/${tId}/results/standings/team`);
+        const data = await resp.json();
+
+        const tbody = document.querySelector('#team-table tbody');
+        tbody.innerHTML = '';
+        (data.standings || []).forEach((row, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${row.place ?? (idx + 1)}</td>
+                <td>${row.team_name}</td>
+                <td>${row.points}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // начальная загрузка дисциплины для турнира 1
+    document.addEventListener('DOMContentLoaded', () => {
+        loadDiscipline();
+    });
+</script>
+</body>
+</html>
