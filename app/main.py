@@ -2,6 +2,8 @@
 Асинхронное FastAPI приложение для системы результатов.
 Версия: 2.0
 """
+
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from fastapi import FastAPI
@@ -16,6 +18,7 @@ from app.api.results_routes import router as results_router
 from app.api.athletes_routes import router as athletes_router
 from app.api.entries_routes import router as entries_router
 from app.api.heats_routes import router as heats_router
+from app.api.reg import router as regsport_router
 
 
 @asynccontextmanager
@@ -45,6 +48,7 @@ app.include_router(results_router, prefix="/api")
 app.include_router(athletes_router, prefix="/api")
 app.include_router(entries_router, prefix="/api")
 app.include_router(heats_router, prefix="/api")
+app.include_router(regsport_router)
 
 # Статические файлы
 if os.path.exists("app/static"):

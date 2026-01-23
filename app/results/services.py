@@ -2,16 +2,21 @@
 Асинхронные сервисы для расчета результатов.
 Версия: 2.0
 """
+import httpx
+
+
 from typing import List, Dict, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, case, desc
+from sqlalchemy import select, func, case, desc, delete
 from datetime import datetime
 
 from app.models.result import Result, ResultStatus, FinalStandings, ResultAuditLog
 from app.models.entry import Entry
 from app.models.athlete import Athlete
+from app.models.regsport_athlete import RegsportAthlete
 from app.config.results_config import ResultsConfig
+from app.results.schemas import RegsportAthleteIn
 
 # Система очков
 PLACE_POINTS_STANDARD = {
@@ -368,3 +373,26 @@ class ResultAuditService:
         
         result = await self.db.execute(query)
         return result.scalars().all()
+
+
+REGSPORT_URL = "https://regsport.pro/api/members/eb8ea0db-4b18-4934-91ac-802d8d7e461b"
+
+
+async def import_regsport_athletes(db: AsyncSession) -> int:
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(REGSPORT_URL)
+    resp.raise_for_status()
+
+    raw = resp.json()
+
+    # очищаем старые данные (если хочешь накапливать — убери этот блок)
+    await db.execute(delete(RegsportAthlete))
+
+    count = 0
+    for item in raw:
+        data = RegsportAthleteIn.model_validate(item)
+        db.add(RegsportAthlete(**data.model_dump()))
+        count += 1
+
+    await db.commit()
+    return count

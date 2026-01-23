@@ -1,7 +1,7 @@
 
 from typing import Optional, List
 from pydantic import BaseModel, Field, validator, field_validator
-from datetime import datetime
+from datetime import datetime, date
 from enum import Enum
 
 
@@ -86,14 +86,23 @@ class DisciplineResultsOutput(BaseModel):
     results: List[AthleteResultOutput]
 
 
-class ResultsImportReport(BaseModel):
-    """Отчет об импорте результатов."""
-    total_imported: int
-    successful: int
-    failed: int
-    errors: List[str]
-    warnings: List[str]
+class RegsportAthleteIn(BaseModel):
+    birthdate: date
+    code: str
+    country: str
+    document: Optional[str] = None
+    email: Optional[str] = None
+    full_name: str
+    gender: str
+    option_id: int
+    option_title: str
+    region_name: Optional[str] = None
+    status: str
+class RegsportAthleteOut(RegsportAthleteIn):
+    id: int
 
+    class Config:
+        from_attributes = True
 
 class PlacingsOutput(BaseModel):
     """Размещение спортсмена в дисциплине."""
@@ -221,3 +230,16 @@ class EntryOut(BaseModel):
 
     class Config:
         from_attributes = True
+        
+        
+
+class DisciplineCreateItem(BaseModel):
+    name: str
+    distance: Optional[int] = None
+    is_relay: bool = False
+    is_team_event: bool = False
+    description: Optional[str] = None
+
+
+class DisciplineBulkCreateRequest(BaseModel):
+    disciplines: List[DisciplineCreateItem]

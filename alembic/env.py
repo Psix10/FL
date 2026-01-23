@@ -2,9 +2,20 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
+from sqlalchemy import create_engine
 
+import os
+from sqlalchemy import create_engine
+from logging.config import fileConfig
 from alembic import context
 
+
+from app.config.database import Base
+from app.models.tournament import Tournament, Discipline, AgeGroup
+from app.models.athlete import Team, Athlete
+from app.models.judge import Judge
+from app.models.entry import Entry
+from app.models.result import Result, FinalStandings, ResultAuditLog
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -18,13 +29,13 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-target_metadata = None
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
-
+DATABASE_URL = os.getenv("SYNC_DATABASE_URL", "postgresql+psycopg2://postgres:password@localhost:5432/tournament_results")
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
@@ -57,15 +68,11 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    connectable = create_engine(DATABASE_URL)
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection, target_metadata=target_metadata, compare_type=True,
         )
 
         with context.begin_transaction():

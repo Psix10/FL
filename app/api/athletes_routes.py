@@ -109,3 +109,4 @@ async def delete_athlete(
     await db.delete(athlete)
     await db.commit()
     return {"status": "ok"}
+

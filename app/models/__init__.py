@@ -20,4 +20,5 @@ __all__ = [
     "Athlete",
     "Judge",
     "Entry",
+    "Regsport_athlete",
 ]

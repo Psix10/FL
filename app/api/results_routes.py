@@ -12,16 +12,21 @@ import tempfile
 import os
 
 from app.config.database import get_db
+from app.models.regsport_athlete import RegsportAthlete
+from app.results.schemas import RegsportAthleteOut
+from app.results.services import import_regsport_athletes
+
 from app.results.schemas import (
     ResultTimeInput, ResultBulkImportInput, ResultOutput,
-    DisciplineResultsOutput, ResultsImportReport,
-    PersonalStandingsOutput, TeamStandingsOutput,
-    ResultAuditLogOutput, ResultInput,
+    DisciplineResultsOutput, PersonalStandingsOutput, 
+    TeamStandingsOutput, ResultAuditLogOutput, ResultInput,
 )
 from app.results.services import (
     ResultCalculationService, ResultValidationService,
     ResultAuditService
 )
+
+
 from app.results.import_service import ResultImportService
 from app.models.result import Result, ResultStatus
 from app.models.entry import Entry
@@ -35,93 +40,16 @@ router = APIRouter(
     tags=["results"],
 )
 
-# ============================================================================
-# ИМПОРТ РЕЗУЛЬТАТОВ
-# ============================================================================
 
-@router.post("/import/excel", response_model=ResultsImportReport)
-async def import_results_excel(
-    tournament_id: int,
-    file: UploadFile = File(...),
-    discipline_id: int = Query(...),
-    age_group_id: int = Query(...),
-    judge_id: int = Query(...),
-    db: AsyncSession = Depends(get_db),
-):
-    """Импортирует результаты из Excel файла."""
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".xlsx") as tmp:
-            contents = await file.read()
-            tmp.write(contents)
-            tmp_path = tmp.name
+@router.get("/athletes", response_model=list[RegsportAthleteOut])
+async def list_regsport_athletes(db: AsyncSession = Depends(get_db)):
+    res = await db.execute(select(RegsportAthlete))
+    return res.scalars().all()
 
-        import_service = ResultImportService(db=db)
-        result = await import_service.import_from_excel(
-            file_path=tmp_path,
-            tournament_id=tournament_id,
-            discipline_id=discipline_id,
-            age_group_id=age_group_id,
-            recorded_by_judge_id=judge_id,
-        )
-
-        os.unlink(tmp_path)
-
-        return ResultsImportReport(**result)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-@router.post("/import/csv", response_model=ResultsImportReport)
-async def import_results_csv(
-    tournament_id: int,
-    file: UploadFile = File(...),
-    discipline_id: int = Query(...),
-    age_group_id: int = Query(...),
-    judge_id: int = Query(...),
-    db: AsyncSession = Depends(get_db),
-):
-    """Импортирует результаты из CSV файла."""
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
-            contents = await file.read()
-            tmp.write(contents)
-            tmp_path = tmp.name
-
-        import_service = ResultImportService(db=db)
-        result = await import_service.import_from_csv(
-            file_path=tmp_path,
-            tournament_id=tournament_id,
-            discipline_id=discipline_id,
-            age_group_id=age_group_id,
-            recorded_by_judge_id=judge_id,
-        )
-
-        os.unlink(tmp_path)
-
-        return ResultsImportReport(**result)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-@router.post("/import/bulk", response_model=ResultsImportReport)
-async def import_results_bulk(
-    tournament_id: int,
-    data: ResultBulkImportInput,
-    db: AsyncSession = Depends(get_db),
-):
-    """Импортирует результаты из JSON."""
-    try:
-        import_service = ResultImportService(db=db)
-        result = await import_service.import_from_api(
-            data=[r.dict() for r in data.results]
-        )
-        return ResultsImportReport(**result)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
+@router.get("/athletes", response_model=list[RegsportAthleteOut])
+async def list_regsport_athletes(db: AsyncSession = Depends(get_db)):
+    res = await db.execute(select(RegsportAthlete))
+    return res.scalars().all()
 
 # ============================================================================
 # РАСЧЕТ РЕЗУЛЬТАТОВ
